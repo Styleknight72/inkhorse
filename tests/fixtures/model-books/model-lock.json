@@ -1,7 +1,7 @@
 {
  "note": "How every page of the model books looks. Re-record only when a change is MEANT to change pages, after looking at the new pictures, and say so in CHANGELOG.md: MODEL_UPDATE=1 node tests/audit.js preview/next.html",
- "recordedAtRev": 268,
- "chrome": "153",
+ "recordedAtRev": 275,
+ "chrome": "158",
  "screen": {
   "1-written": [
    "5b467938cdb0151e",
