@@ -3,6 +3,7 @@
 Read CLAUDE.md first, then this top section. Everything under "Older notes" is history kept for reference.
 
 
+## Dec 17, 2026, later: PREVIEW = rev 276 (live = rev 275), waiting for Steve's iPhone + "approved". Steve: Karen (iPhone voice) gives "a crackling sound" and no voice. TTS code identical to Nov 8; rev 249 made every touch resume the page-sound AudioContext (turnAudioWake), incl. the Play tap. Fix: ttsBusy()/turnAudioSleep(); Play suspends turnAC; wake/warm/turnSound skip while TTS.on&&playing or for touches on #ttsBar/#listenBtn. Test 'Read aloud keeps the sound channel…' (fails on 275). Unconfirmed on a phone. Next rev 277.
 ## Dec 17, 2026 (Steve back after ~4 weeks): live = preview = rev 275, unchanged. Full check, no app faults found
 - Steve asked to fix real faults and run checks; he remembered (1) "fuzzy haziness on top of the book covers" in full screen and (2) Read Aloud "not reading to me anymore".
 - Both full audits on app.html: Chromium 186/188 + the 2 lock steps re-recorded (test browser now 158, was 153; ONLY the version labels changed, every page break and model page picture identical) then 188/188; WebKit 188/188 (WebKit installed here with `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers npx playwright install webkit`). All tests/manual-claims/p*.js: no FAULT, no SKIP.

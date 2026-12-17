@@ -2662,6 +2662,36 @@ const path = require('path');
     if(!seen.some(s=>/left/.test(s))||!seen.some(s=>/justify/.test(s))) return 'the four sizes did not cover both a left-aligned and a justified book: '+seen.join(', ');
     return 'OK '+seen.join(', ');
   });
+  await step('Read aloud keeps the sound channel: while she reads, the page sound sleeps; pressing Play puts it to sleep, a touch or a page you turn yourself does not wake it or play it, and it wakes again after she stops (rev 276, Steve\'s iPhone: a crackle and no voice)', async () => {
+    if(!(await page.evaluate(()=>typeof turnAudioSleep==='function'))) return 'SKIP: before rev 276';
+    const r=await page.evaluate(async()=>{ turnAudioWarm(); for(let k=0;k<40&&!turnBuf;k++) await new Promise(z=>setTimeout(z,100)); if(!turnBuf) return 'the sound never loaded';
+      const real=turnAC; let state='running', resumed=0, suspended=0, started=0;
+      const fake={ get state(){ return state; }, resume(){ resumed++; state='running'; return Promise.resolve(); }, suspend(){ suspended++; state='suspended'; return Promise.resolve(); }, destination:real.destination,
+        createBufferSource(){ return {buffer:null,playbackRate:{value:1},connect(){},start(){ started++; }}; }, createGain(){ return {gain:{value:1},connect(){}}; } };
+      turnAC=fake; const snd=S.snd; S.snd=true; noTurnSound=false; window.__ttsMs=2500;
+      const tap=el=>{ el.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})); el.dispatchEvent(new PointerEvent('pointerup',{bubbles:true})); el.click(); };
+      try{
+        setTab('read'); await new Promise(z=>setTimeout(z,300));
+        tap(document.querySelector('#listenBtn')); await new Promise(z=>setTimeout(z,400));
+        if(!TTS.playing){ const pb=document.querySelector('#ttsPlay'); if(pb) tap(pb); await new Promise(z=>setTimeout(z,300)); }
+        const atPlay={playing:TTS.playing,suspended,state,resumed};
+        resumed=0; started=0;
+        const pageEl=document.querySelector('#spread')||document.body; pageEl.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));
+        document.dispatchEvent(new Event('visibilitychange'));
+        turnSound(); await new Promise(z=>setTimeout(z,200));
+        const whileReading={resumed,started,state};
+        ttsStop(); resumed=0; started=0;
+        document.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true})); await new Promise(z=>setTimeout(z,100));
+        turnSound(); await new Promise(z=>setTimeout(z,100));
+        return {atPlay,whileReading,after:{resumed,started,state}};
+      } finally { turnAC=real; S.snd=snd; window.__ttsMs=0; try{ ttsStop(); }catch(_){ } } });
+    if(typeof r==='string') throw new Error(r);
+    if(!r.atPlay.playing) throw new Error('reading aloud did not start: '+JSON.stringify(r));
+    if(r.atPlay.suspended<1||r.atPlay.state!=='suspended'||r.atPlay.resumed) throw new Error('pressing Play did not put the page sound to sleep (or woke it): '+JSON.stringify(r.atPlay));
+    if(r.whileReading.resumed||r.whileReading.started) throw new Error('while she reads, a touch, coming back to Inkhorse or a page you turn woke or played the page sound: '+JSON.stringify(r.whileReading));
+    if(!r.after.resumed||!r.after.started) throw new Error('after reading aloud stops, a touch did not wake the page sound, or a turn made no sound: '+JSON.stringify(r.after));
+    return 'OK: '+JSON.stringify(r);
+  });
   await step('Page sound: plays when you turn a page (curl and slide), not when read-aloud turns it, and the Aa switch turns it off (rev 176)', async () => {
     await page.click('#tab-read').catch(()=>{}); await page.evaluate(async()=>{ await openLibBook('manual'); }); await page.waitForTimeout(1200);
     const r=await page.evaluate(async()=>{ const w=ms=>new Promise(r=>setTimeout(r,ms)), out={}, n=()=>turnSound.count||0, chk=document.querySelector('#sndChk');
