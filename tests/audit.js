@@ -2662,6 +2662,29 @@ const path = require('path');
     if(!seen.some(s=>/left/.test(s))||!seen.some(s=>/justify/.test(s))) return 'the four sizes did not cover both a left-aligned and a justified book: '+seen.join(', ');
     return 'OK '+seen.join(', ');
   });
+  await step('Full screen on a phone with a status bar: the book starts clear of the zone the iPhone softens under the clock, fits whole on the screen, and the room above it is the colour of the room around it (rev 277, Steve: "haziness on top of the books")', async () => {
+    if(!(await page.evaluate(()=>[...document.styleSheets].some(ss=>{ try{ return [...ss.cssRules].some(r=>/body\.immersive #read \.stage/.test(r.cssText)&&/margin-top/.test(r.cssText)); }catch(_){ return false; } })))) return 'SKIP: before rev 277';
+    /* a test browser has no status bar, so a copy of the app is given one as tall as an iPhone 15 Pro Max's (59 points) */
+    const fs=require('fs'), SAFE=59, tmp=path.join(path.dirname(file),'.zz-safearea-'+process.pid+'.html');
+    fs.writeFileSync(tmp,fs.readFileSync(file,'utf8').split('env(safe-area-inset-top,0px)').join(SAFE+'px'));
+    const url=APPURL.replace(/[^/]*$/,path.basename(tmp));
+    const ctx2=await browser.newContext({...devices['iPhone 14 Pro Max']}); const pg=await ctx2.newPage(); const errs=[]; pg.on('pageerror',e=>errs.push(e.message));
+    try{ await pg.goto(url); await pg.waitForTimeout(2500);
+      const out=[];
+      for(const bk of ['manual','standard']){
+        await pg.evaluate(async bk=>{ S.tips=false; await openLibBook(bk,true); setTab('read'); setImmersive(false); jumpTo({ch:'__front',i:0}); },bk); await pg.waitForTimeout(800);
+        await pg.evaluate(()=>setImmersive(true)); await pg.waitForTimeout(1800); await pg.evaluate(()=>jumpTo({ch:'__front',i:0})); await pg.waitForTimeout(1200);
+        out.push(await pg.evaluate(()=>{ const f=document.querySelector('#spread .face:not(.gone)').getBoundingClientRect(), st=document.querySelector('#read .stage'), rd=document.querySelector('#read');
+          return {top:f.top,bottom:f.bottom,vh:innerHeight,readBg:getComputedStyle(rd).backgroundColor,stageBg:getComputedStyle(st).backgroundColor}; }));
+        await pg.evaluate(()=>setImmersive(false)); }
+      for(const r of out){
+        if(r.top<SAFE+SAFE*0.45) throw new Error('the book starts '+Math.round(r.top-SAFE)+' points below the status bar, inside the zone the iPhone softens: '+JSON.stringify(out));
+        if(r.bottom>r.vh+0.5) throw new Error('the book runs off the bottom of the screen: '+JSON.stringify(out));
+        if(r.readBg!==r.stageBg) throw new Error('the room above the book is a different colour from the room around it: '+JSON.stringify(out)); }
+      if(errs.length) throw new Error('page errors: '+errs.join(' | '));
+      return 'OK: '+JSON.stringify(out.map(r=>({below:Math.round(r.top-SAFE),bottom:Math.round(r.vh-r.bottom)})));
+    } finally { await ctx2.close(); try{ fs.unlinkSync(tmp); }catch(_){ } }
+  });
   await step('Read aloud keeps the sound channel: while she reads, the page sound sleeps; pressing Play puts it to sleep, a touch or a page you turn yourself does not wake it or play it, and it wakes again after she stops (rev 276, Steve\'s iPhone: a crackle and no voice)', async () => {
     if(!(await page.evaluate(()=>typeof turnAudioSleep==='function'))) return 'SKIP: before rev 276';
     const r=await page.evaluate(async()=>{ turnAudioWarm(); for(let k=0;k<40&&!turnBuf;k++) await new Promise(z=>setTimeout(z,100)); if(!turnBuf) return 'the sound never loaded';

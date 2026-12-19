@@ -3,6 +3,7 @@
 Read CLAUDE.md first, then this top section. Everything under "Older notes" is history kept for reference.
 
 
+## Dec 18, 2026: PREVIEW = rev 277 (= 276 + full-screen haze fix), live = rev 275, waiting for Steve's iPhone + "approved". Steve's screenshot: soft grey fade over the top ~28pt of the book in full screen (User manual). Not Inkhorse's drawing (sharp in WebKit here; head/meta unchanged since Nov 18); likely iOS softening under the status bar. Fix: body.immersive #read .stage{margin-top:calc(env(safe-area-inset-top,0px) * .5)} + body.immersive #read{background:var(--stage)}. Test 'Full screen on a phone with a status bar…' writes a temp copy with env(safe-area-inset-top,0px)→59px (fails without the fix). Next rev 278.
 ## Dec 17, 2026, later: PREVIEW = rev 276 (live = rev 275), waiting for Steve's iPhone + "approved". Steve: Karen (iPhone voice) gives "a crackling sound" and no voice. TTS code identical to Nov 8; rev 249 made every touch resume the page-sound AudioContext (turnAudioWake), incl. the Play tap. Fix: ttsBusy()/turnAudioSleep(); Play suspends turnAC; wake/warm/turnSound skip while TTS.on&&playing or for touches on #ttsBar/#listenBtn. Test 'Read aloud keeps the sound channel…' (fails on 275). Unconfirmed on a phone. Next rev 277.
 ## Dec 17, 2026 (Steve back after ~4 weeks): live = preview = rev 275, unchanged. Full check, no app faults found
 - Steve asked to fix real faults and run checks; he remembered (1) "fuzzy haziness on top of the book covers" in full screen and (2) Read Aloud "not reading to me anymore".
